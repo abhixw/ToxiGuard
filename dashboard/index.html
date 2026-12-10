@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToxiGuard · Command Post</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="viz-root">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◆</span>
+    <div>
+      <div class="brand-name">ToxiGuard <span class="muted">Command Post</span></div>
+      <div class="brand-sub muted" id="scenario-desc">Connecting…</div>
+    </div>
+  </div>
+  <div class="clock" title="Simulated mission time">
+    <span class="muted small">MISSION TIME</span>
+    <span id="clock" class="mono">T+00:00</span>
+  </div>
+  <div class="controls">
+    <label class="ctl">Scenario
+      <select id="scenario"></select>
+    </label>
+    <label class="ctl">Soldiers
+      <input id="soldiers" type="number" min="1" max="70" value="8">
+    </label>
+    <button id="restart" class="btn">Restart</button>
+    <div class="seg" role="group" aria-label="Simulation speed" id="speed">
+      <button data-speed="1">1×</button><button data-speed="2">2×</button>
+      <button data-speed="5">5×</button><button data-speed="10">10×</button>
+    </div>
+    <button id="pause" class="btn">Pause</button>
+    <button id="evac-all" class="btn danger">Evacuate all</button>
+    <button id="clear-all" class="btn">All clear</button>
+  </div>
+  <div class="conn" id="conn"><span class="dot"></span><span>offline</span></div>
+</header>
+
+<section class="kpis" aria-label="Situation summary">
+  <div class="kpi"><div class="kpi-label">In danger (HIGH+)</div><div class="kpi-value" id="k-danger">–</div><div class="kpi-sub muted" id="k-danger-sub">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label">Shortest survival timer</div><div class="kpi-value mono" id="k-timer">–</div><div class="kpi-sub muted" id="k-timer-sub">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label">Man down</div><div class="kpi-value" id="k-down">–</div><div class="kpi-sub muted" id="k-down-sub">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label">Lost contact</div><div class="kpi-value" id="k-offline">–</div><div class="kpi-sub muted" id="k-offline-sub">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label">Extracted</div><div class="kpi-value" id="k-extracted">–</div><div class="kpi-sub muted" id="k-extracted-sub">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label">Unacknowledged critical</div><div class="kpi-value" id="k-alerts">–</div><div class="kpi-sub muted" id="k-alerts-sub">&nbsp;</div></div>
+</section>
+
+<main class="grid">
+  <div class="col-main">
+    <section class="card">
+      <div class="card-head">
+        <h2>Area map</h2>
+        <div class="map-tools">
+          <span class="muted small">Click map to release:</span>
+          <div class="seg" role="group" aria-label="Place a leak" id="place">
+            <button data-gas="">Off</button><button data-gas="co">CO</button>
+            <button data-gas="ch4">CH₄</button><button data-gas="nh3">NH₃</button>
+          </div>
+          <label class="toggle small"><input type="checkbox" id="show-truth"> True positions</label>
+        </div>
+      </div>
+      <div class="map-wrap">
+        <canvas id="map" aria-label="Map of soldiers, gas hazard, exits and gateway"></canvas>
+        <div id="tooltip" class="tooltip" hidden></div>
+      </div>
+      <div class="legend" id="map-legend"></div>
+      <div class="leaks" id="leaks"></div>
+    </section>
+
+    <section class="card" id="detail">
+      <div class="card-head">
+        <h2 id="detail-title">Soldier detail</h2>
+        <div class="detail-actions" id="detail-actions"></div>
+      </div>
+      <div class="detail-body">
+        <div class="wearable-col">
+          <div class="muted small">Wearable display (what the soldier sees)</div>
+          <div class="wearable" id="wearable"><div class="w-line muted">Select a soldier</div></div>
+          <div class="muted small ml-title">ML outlook: worst level in next 60 s</div>
+          <div class="ml-bars" id="ml-bars"></div>
+        </div>
+        <div class="charts-col">
+          <div class="charts" id="charts"></div>
+          <div class="table-toggle">
+            <button class="btn small" id="toggle-table">Show as table</button>
+          </div>
+          <div id="history-table" hidden></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-side">
+    <section class="card">
+      <div class="card-head"><h2>Soldiers</h2><span class="muted small">most at risk first</span></div>
+      <div class="soldiers" id="soldiers-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Alerts</h2><button class="btn small" id="ack-all">Acknowledge all</button></div>
+      <ol class="alerts" id="alerts"></ol>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Safety settings</h2></div>
+      <div class="settings">
+        <label class="toggle"><input type="checkbox" id="set-autonomous"> Wearable hard-limit alarms <span class="muted small">(work without the gateway)</span></label>
+        <label class="toggle"><input type="checkbox" id="set-auto-evac"> Gateway auto-evacuation at HIGH</label>
+        <label class="toggle"><input type="checkbox" id="set-ml"> ML early warning</label>
+        <div class="muted small" id="model-info"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>LoRa network &amp; security</h2></div>
+      <dl class="radio" id="radio"></dl>
+      <button class="btn small" id="spoof">Simulate spoofed packet</button>
+    </section>
+  </div>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
